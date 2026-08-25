@@ -54,7 +54,7 @@ $autoloader->register();
 
 $config = Config::load(V2_BASE . '/config.php');
 
-// Fail loud in dev/test, quiet in prod — but never silence errors (.claude/rules/error-never-suppress).
+// Fail loud in dev/test, quiet in prod — but never silence errors (.claude/skills/php-best-practices/references/error-never-suppress).
 error_reporting(E_ALL);
 ini_set('display_errors', $config->isProduction() ? '0' : '1');
 

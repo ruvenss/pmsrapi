@@ -13,7 +13,7 @@ use Pmsrapi\V2\Support\Logger;
  * The runtime-managed subscriptions live in a single JSON document at an
  * ABSOLUTE path OUTSIDE the code tree (configured via public config
  * `webhooks_path`) — never in the secret config, never inside the deployment
- * dir (see .claude/rules/sec-writable-state-outside-code). The REST management
+ * dir (see .claude/skills/php-best-practices/references/sec-writable-state-outside-code). The REST management
  * endpoints build/rebuild this file; the WebhookDispatcher reads it to decide
  * who receives an event.
  *

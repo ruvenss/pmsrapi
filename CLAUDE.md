@@ -13,7 +13,7 @@ There is **no build step, no Composer, no test suite, and no application framewo
 > hand-rolled PSR-4 autoloader, mysqli **prepared** statements, and Redis
 > (cache, rate-limit, queue, token store). It runs beside v1 and reuses the same
 > secret JSON config. **When working in `v2/`, follow [v2/CLAUDE.md](v2/CLAUDE.md)
-> and the `.claude/rules/`; do not carry v1's idioms into it, and do not
+> and the `.claude/skills/php-best-practices/`; do not carry v1's idioms into it, and do not
 > "modernize" v1's auto-overwritten core to match v2.**
 
 ## Commands
@@ -96,7 +96,7 @@ When asked to "add an endpoint," the deliverable is a new function file **plus**
 
 [v1/general/db.php](v1/general/db.php) (core) opens a single mysqli connection exposed as the `dbconn` constant and provides the query helpers every endpoint uses: `sqlInsert`, `sqlUpdate`, `sqlDelete`, `sqlSelect`, `sqlSelectRow`, `sqlSelectRows`, `sqlSelectPlot`, `sqlCount`, `sqlSum`, plus schema helpers (`getPrimaryKey`, `sqlTables`, `getTableLastUpdateTime`, `sqlTableExist`, `sqlCreateDatabase`). It is included only when `ms_secrets['db']` is set.
 
-> **Note the tension with `.claude/rules/`:** the repo ships a PHP-best-practices rule set (strict types, prepared statements, DI, no globals). The *core* runtime deliberately violates several of these — it is heavily constant/`define()`-based, and the `sql*` helpers build SQL by string concatenation with `mysqli_real_escape_string`, not prepared statements. Follow the `.claude/rules/` conventions in **new user code**; do not "fix" core files to match them (they'll be overwritten, and it breaks the intentionally minimal design).
+> **Note the tension with `.claude/skills/php-best-practices/`:** the repo ships a PHP-best-practices rule set (strict types, prepared statements, DI, no globals). The *core* runtime deliberately violates several of these — it is heavily constant/`define()`-based, and the `sql*` helpers build SQL by string concatenation with `mysqli_real_escape_string`, not prepared statements. Follow the `.claude/skills/php-best-practices/` conventions in **new user code**; do not "fix" core files to match them (they'll be overwritten, and it breaks the intentionally minimal design).
 
 ### Events
 

@@ -12,7 +12,7 @@ use Pmsrapi\V2\Exception\ConfigException;
  *
  * Supports pre-built instances, lazily-resolved singletons and plain factory
  * bindings. Enough to keep controllers/services constructor-injected and
- * testable per .claude/rules/perf-avoid-globals + solid-dip — without pulling
+ * testable per .claude/skills/php-best-practices/references/perf-avoid-globals + solid-dip — without pulling
  * in a framework.
  */
 final class Container
