@@ -106,6 +106,11 @@ auto-updatable while developers keep building. Full guide:
   (`isConfigured()`); `isAlive()` is the non-throwing liveness probe that
   `/info` and `/health` report. Since connections persist, size MySQL
   `max_connections` for `workers × instances`.
+- A lost connection (KILL, server restart, idle past `wait_timeout`) is dropped
+  and the next call reconnects: reads are retried once, writes only when the
+  failure came while preparing (nothing ran yet). A write cut off while
+  executing is never repeated. This is what keeps a long-running worker alive;
+  the test is the "reconnect" section of `test-env/tests/run.php`.
 - `Schema` caches `information_schema` lookups in Redis; call `assertTable()` /
   `assertColumns()` before trusting any client-supplied identifier.
 - `Repository` returns plain associative arrays (rows), not entities — keep it
