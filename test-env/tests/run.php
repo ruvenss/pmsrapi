@@ -240,14 +240,26 @@ foreach ($redis->keys('*rl:*') as $k) {
     $redis->del($k);
 }
 $max = (int) $cfg['rate_limit']['max'];
-$got429 = false;
+// The service token (ms_server_token) is shared by every caller of the cluster,
+// so it is never counted: more than max requests all pass.
+$serviceRefused = false;
 for ($i = 0; $i < $max + 8; $i++) {
     if (http('GET', '/info', null, $TOKEN)['code'] === 429) {
+        $serviceRefused = true;
+        break;
+    }
+}
+ok(!$serviceRefused, "service token not limited after {$max} req/window");
+ok($redis->keys('*rl:tok:' . substr(hash('sha256', $TOKEN), 0, 32)) === [], 'service token has no rate-limit counter');
+// Any other token is still limited (here an unknown one: 401 until the budget is gone, then 429).
+$got429 = false;
+for ($i = 0; $i < $max + 8; $i++) {
+    if (http('GET', '/info', null, 'not-a-real-token')['code'] === 429) {
         $got429 = true;
         break;
     }
 }
-ok($got429, "429 returned after exceeding {$max} req/window");
+ok($got429, "429 returned for another token after exceeding {$max} req/window");
 foreach ($redis->keys('*rl:*') as $k) {
     $redis->del($k);
 }

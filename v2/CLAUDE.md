@@ -182,6 +182,12 @@ polls it (~1s). Rules when touching this subsystem:
   `.htaccess` / nginx to `index.php`.
 - Bearer auth accepts the static `ms_server_token` **or** a live token in
   `TokenStore`. Do not weaken `hash_equals` on the static path.
+- `RateLimitMiddleware` does not count the static `ms_server_token` (unless
+  `rate_limit.service_token` is true): every service calls another with that
+  one token, so a budget keyed by it is shared by the whole cluster and callers
+  refuse each other at random. TokenStore tokens and anonymous callers are
+  limited as before; the test is the rate-limit section of
+  `test-env/tests/run.php`.
 
 ## Verifying a change
 

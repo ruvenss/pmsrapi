@@ -86,7 +86,10 @@ v2 splits config exactly like v1:
     "db": 0, "prefix": "ms:weather:", "timeout": 1.5
   },
   "cache":      { "ttl": 30 },
-  "rate_limit": { "enabled": true, "max": 120, "window": 60, "fail_open": true },
+  // Per caller (bearer token, else IP). The static ms_server_token is NOT counted:
+  // it is what every service of the cluster calls this one with, so its budget
+  // would be shared by all of them. "service_token": true counts it anyway.
+  "rate_limit": { "enabled": true, "max": 120, "window": 60, "fail_open": true, "service_token": false },
 
   // On-demand production debugger (see "Live debug dashboard"):
   "debug": { "enabled": true, "auto_arm_on_error": true, "window": 300,
