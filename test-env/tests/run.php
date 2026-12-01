@@ -293,4 +293,52 @@ foreach ($sc->stream('demo', ['count' => 4]) as $row) {
 }
 eq(4, $streamed, 'ServiceClient::stream() consumed 4 records as a Generator over HTTP');
 
+// ── Lost database connection (long-running workers) ──────────────────────────
+// A worker keeps one Connection for its whole life. When the server drops it
+// (KILL, a restart, or an idle connection past wait_timeout), the next query
+// must reconnect instead of failing for ever ("Write failed" on every job).
+section('Database: reconnect after the server dropped the connection');
+$conn = $container->get(Pmsrapi\V2\Database\Connection::class);
+$admin = new mysqli('db', 'root', 'root');
+$killConn = static function () use ($conn, $admin): int {
+    $id = (int) $conn->scalar('SELECT CONNECTION_ID()');
+    $admin->query("KILL {$id}");
+    usleep(300_000);
+    return $id;
+};
+$attempt = static function (string $what, callable $fn): mixed {
+    try {
+        $value = $fn();
+        pass($what);
+        return $value;
+    } catch (Throwable $e) {
+        fail($what, $e->getMessage() . ' / ' . ($e->getPrevious()?->getMessage() ?? ''));
+        return null;
+    }
+};
+
+$killed = $killConn();
+$id = $attempt('a read after the connection was killed reconnects', static fn() => (int) $conn->scalar('SELECT CONNECTION_ID()'));
+ok($id !== null && $id !== $killed, 'the read ran on a new connection');
+
+$killConn();
+$attempt('a write after the connection was killed reconnects and runs', static fn() => $conn->affect('UPDATE clients SET status = status WHERE id = ?', [1]));
+
+$killConn();
+$attempt('an insert after the connection was killed reconnects and runs', static fn() => $conn->insert(
+    'INSERT INTO clients (name, email) VALUES (?, ?)', ['Reconnect Test', 'reconnect@example.com'],
+));
+eq(1, (int) $conn->scalar('SELECT COUNT(*) FROM clients WHERE email = ?', ['reconnect@example.com']), 'the insert ran exactly once');
+$conn->affect('DELETE FROM clients WHERE email = ?', ['reconnect@example.com']);
+
+$killConn();
+ok($conn->isAlive(), 'isAlive() reconnects after the connection was killed');
+
+// The production case: the server closes a connection left idle too long.
+$conn->affect('SET SESSION wait_timeout = 1');
+sleep(3);
+$attempt('a query after an idle timeout reconnects', static fn() => $conn->scalar('SELECT 1'));
+
+$admin->close();
+
 exit(summary());

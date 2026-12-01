@@ -6,6 +6,8 @@ namespace Pmsrapi\V2\Database;
 
 use mysqli;
 use mysqli_sql_exception;
+use mysqli_stmt;
+use Throwable;
 use Pmsrapi\V2\Core\Config;
 use Pmsrapi\V2\Debug\DebugRecorder;
 use Pmsrapi\V2\Exception\DatabaseException;
@@ -21,9 +23,31 @@ use Pmsrapi\V2\Exception\DatabaseException;
  * mysqli is put into exception mode so failures raise mysqli_sql_exception,
  * which we wrap as DatabaseException (client sees a generic 500; details are
  * logged server-side).
+ *
+ * Lost connections. A long-running process (a queue worker) keeps this object,
+ * and so one connection, for its whole life. When the server drops it (KILL, a
+ * server restart, or idle past wait_timeout), every later query would fail
+ * with "MySQL server has gone away" until the process restarts. So when a
+ * query fails with one of the LOST_CONNECTION codes, the dead connection is
+ * dropped and the next call connects again, and:
+ *   - a read (select/selectOne/scalar, and so isAlive) is run once more;
+ *   - a write is run once more only when the connection failed while the
+ *     statement was being prepared, i.e. before anything was sent to run. A
+ *     write that fails while executing is not repeated, because the server may
+ *     have applied it; it throws as before, and the next call reconnects.
+ * There are no transactions in this class, so no open transaction can be lost
+ * by reconnecting.
  */
 final class Connection
 {
+    /**
+     * mysqli error codes that mean the connection itself is gone:
+     * 1927 connection killed (MariaDB), 2006 server has gone away,
+     * 2013 lost connection during query, 2055 lost connection (extended),
+     * 4031 disconnected by the server for inactivity (MySQL 8.0.24+).
+     */
+    private const array LOST_CONNECTION = [1927, 2006, 2013, 2055, 4031];
+
     private ?mysqli $mysqli = null;
 
     public function __construct(
@@ -109,20 +133,26 @@ final class Connection
     public function select(string $sql, array $params = []): array
     {
         $start = microtime(true);
-        try {
-            $stmt = $this->connection()->prepare($sql);
-            $stmt->execute($params);
-            $result = $stmt->get_result();
-            /** @var list<array<string, mixed>> $rows */
-            $rows = $result->fetch_all(MYSQLI_ASSOC);
-            $stmt->close();
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                $stmt = $this->connection()->prepare($sql);
+                $stmt->execute($params);
+                $result = $stmt->get_result();
+                /** @var list<array<string, mixed>> $rows */
+                $rows = $result->fetch_all(MYSQLI_ASSOC);
+                $stmt->close();
 
-            $this->recorder?->recordQuery($sql, $params, (microtime(true) - $start) * 1000, count($rows));
+                $this->recorder?->recordQuery($sql, $params, (microtime(true) - $start) * 1000, count($rows));
 
-            return $rows;
-        } catch (mysqli_sql_exception $e) {
-            $this->recorder?->recordQuery($sql, $params, (microtime(true) - $start) * 1000, -1);
-            throw new DatabaseException('Query failed', $e);
+                return $rows;
+            } catch (mysqli_sql_exception $e) {
+                // A read changes nothing, so it may run once more on a new connection.
+                if ($this->dropIfLost($e) && $attempt === 1) {
+                    continue;
+                }
+                $this->recorder?->recordQuery($sql, $params, (microtime(true) - $start) * 1000, -1);
+                throw new DatabaseException('Query failed', $e);
+            }
         }
     }
 
@@ -183,8 +213,8 @@ final class Connection
     {
         $start = microtime(true);
         try {
+            $stmt = $this->prepareWrite($sql);
             $conn = $this->connection();
-            $stmt = $conn->prepare($sql);
             $stmt->execute($params);
             $result = ['affected' => (int) $stmt->affected_rows, 'insert_id' => (int) $conn->insert_id];
             $stmt->close();
@@ -193,6 +223,7 @@ final class Connection
 
             return $result;
         } catch (mysqli_sql_exception $e) {
+            $this->dropIfLost($e);
             $this->recorder?->recordQuery($sql, $params, (microtime(true) - $start) * 1000, -1);
             throw new DatabaseException('Upsert failed', $e);
         }
@@ -205,8 +236,8 @@ final class Connection
     {
         $start = microtime(true);
         try {
+            $stmt = $this->prepareWrite($sql);
             $conn = $this->connection();
-            $stmt = $conn->prepare($sql);
             $stmt->execute($params);
             $affected = $stmt->affected_rows;
             $value = $returnInsertId ? $conn->insert_id : $affected;
@@ -216,9 +247,47 @@ final class Connection
 
             return (int) $value;
         } catch (mysqli_sql_exception $e) {
+            $this->dropIfLost($e);
             $this->recorder?->recordQuery($sql, $params, (microtime(true) - $start) * 1000, -1);
             throw new DatabaseException('Write failed', $e);
         }
+    }
+
+    /**
+     * Prepares a write. When the connection turns out to be gone at this point,
+     * nothing has been sent to run yet, so it is prepared once more on a new
+     * connection.
+     */
+    private function prepareWrite(string $sql): mysqli_stmt
+    {
+        try {
+            return $this->connection()->prepare($sql);
+        } catch (mysqli_sql_exception $e) {
+            if (!$this->dropIfLost($e)) {
+                throw $e;
+            }
+            return $this->connection()->prepare($sql);
+        }
+    }
+
+    /**
+     * True when $e means the connection is gone; the dead connection is then
+     * dropped, so the next connection() opens a new one.
+     */
+    private function dropIfLost(mysqli_sql_exception $e): bool
+    {
+        if (!in_array($e->getCode(), self::LOST_CONNECTION, true)) {
+            return false;
+        }
+
+        try {
+            $this->mysqli?->close();
+        } catch (Throwable) {
+            // Already dead; closing it only gives a persistent link back to the pool.
+        }
+        $this->mysqli = null;
+
+        return true;
     }
 
     public function close(): void
