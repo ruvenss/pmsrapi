@@ -21,7 +21,7 @@ use Pmsrapi\V2\Support\Logger;
  *   - call()   — request/response, returns the decoded `data`.
  *   - stream() — NDJSON over chunked HTTP, yielded lazily as a Generator so the
  *                caller processes records as they arrive at constant memory
- *                (see .claude/rules/perf-generators). This is the standard
+ *                (see .claude/skills/php-best-practices/references/perf-generators). This is the standard
  *                inter-service streaming transport.
  */
 final class ServiceClient

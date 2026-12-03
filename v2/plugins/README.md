@@ -106,9 +106,9 @@ These are enforced or checked, not just suggested:
   register an id the core (or another plugin) already owns.
 - **No writable state in the code tree.** Caches → Redis, logs → the configured
   `local_log.path`, uploads/queues → outside the tree. See
-  [sec-writable-state-outside-code](../../.claude/rules/sec-writable-state-outside-code.md).
+  [sec-writable-state-outside-code](../../.claude/skills/php-best-practices/references/sec-writable-state-outside-code.md).
 - **PHP 8.3, strict types, typed everything.** Plugins follow the same
-  [`.claude/rules/`](../../.claude/rules/) as `v2/src/` (this is modern code,
+  [`.claude/skills/php-best-practices/`](../../.claude/skills/php-best-practices/) as `v2/src/` (this is modern code,
   unlike v1's core). Validate with `bash v2/plugin.sh check <Name>`.
 
 ## `plugin.json`

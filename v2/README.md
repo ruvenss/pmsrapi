@@ -199,7 +199,7 @@ tree** — `webhooks_path` in [config.php](config.php), or, when left `null`,
 derived beside the secret config as `<service>.webhooks.json`. It is a
 **separate file from the secret config** (which is CLI-baked and never rewritten
 over HTTP) and is never written inside the deployment dir
-([sec-writable-state-outside-code](../.claude/rules/sec-writable-state-outside-code.md)).
+([sec-writable-state-outside-code](../.claude/skills/php-best-practices/references/sec-writable-state-outside-code.md)).
 Writes are atomic (temp-file + `rename`) and serialized with a file lock.
 
 Manage it entirely over REST (`Bearer` auth) — no redeploy, no config edit:

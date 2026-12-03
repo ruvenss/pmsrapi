@@ -184,7 +184,7 @@ ok "config.php points at ${PMS_NAME} + ${SECRET_FILE}"
 # ── 7. permissions (read-only code, writable state elsewhere) ──────────────
 step "Setting permissions"
 # Code owned by root, only readable by the runtime user → a file-write bug can't
-# rewrite the app (see .claude/rules/sec-writable-state-outside-code).
+# rewrite the app (see .claude/skills/php-best-practices/references/sec-writable-state-outside-code).
 chown -R root:www-data "$PMS_DIR"
 chmod -R u=rwX,g=rX,o= "$PMS_DIR"
 # Secret: readable (not writable) by www-data.

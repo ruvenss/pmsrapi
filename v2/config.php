@@ -32,7 +32,7 @@ return [
     // --- Runtime-managed webhook registry (built/rebuilt via REST) ---
     // A SEPARATE file from the secret config: it is writable at runtime, so it
     // must live OUTSIDE the code tree at an absolute path
-    // (see .claude/rules/sec-writable-state-outside-code). Leave null to derive
+    // (see .claude/skills/php-best-practices/references/sec-writable-state-outside-code). Leave null to derive
     // it beside secrets_path as "<service>.webhooks.json".
     'webhooks_path' => null,
 

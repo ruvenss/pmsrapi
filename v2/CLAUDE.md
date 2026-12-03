@@ -15,7 +15,7 @@ maps `Pmsrapi\V2\` → `v2/src/`.
 
 ## Golden rules
 
-1. **Follow `.claude/rules/` here.** Unlike v1's core (which intentionally
+1. **Follow `.claude/skills/php-best-practices/` here.** Unlike v1's core (which intentionally
    violates them), v2 IS the modern code those rules describe: `declare(strict_types=1)`
    in every file, typed everything, readonly value objects, enums, constructor
    promotion, custom exceptions, no globals, no `@`, no raw SQL.
@@ -137,7 +137,7 @@ polls it (~1s). Rules when touching this subsystem:
 - Everything captured passes through `Redactor` first. If you capture a **new
   field**, make sure secrets can't leak (extend the redactor / `debug.redact`).
 - Captured data lives **only in Redis** (TTL'd) — never write it to the code tree
-  ([sec-writable-state-outside-code](../.claude/rules/sec-writable-state-outside-code.md)).
+  ([sec-writable-state-outside-code](../.claude/skills/php-best-practices/references/sec-writable-state-outside-code.md)).
 - `/_debug` (HTML shell) is public; all `/_debug/*` data endpoints require the
   token and bypass rate limiting. The recorder ignores `/_debug` and `/health`.
 - Requires phpredis + Redis; without them the whole thing silently no-ops.

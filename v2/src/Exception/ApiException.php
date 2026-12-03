@@ -12,7 +12,7 @@ use Throwable;
  *
  * Carries an HTTP status code and an optional machine-readable error code plus
  * structured details, so the top-level boundary can render a consistent
- * envelope without string-matching messages (see .claude/rules/error-*).
+ * envelope without string-matching messages (see .claude/skills/php-best-practices/references/error-*).
  */
 class ApiException extends RuntimeException
 {

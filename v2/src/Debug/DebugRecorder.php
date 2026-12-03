@@ -25,7 +25,7 @@ use Throwable;
  *      * otherwise                                       -> discard.
  *  - Kept buffers are flushed to a CAPPED Redis Stream (MAXLEN) with a TTL, so
  *    captured data lives OUTSIDE the read-only code tree and self-expires
- *    (.claude/rules/sec-writable-state-outside-code).
+ *    (.claude/skills/php-best-practices/references/sec-writable-state-outside-code).
  *
  * Everything is best-effort: Redis errors never break a request. When debug is
  * disabled or Redis is unavailable, every method is a cheap no-op.

@@ -153,10 +153,10 @@ Reference these guidelines when:
 
 For detailed examples and explanations, see the rule files:
 
-- [type-strict-mode.md](rules/type-strict-mode.md) - Strict types declaration
-- [modern-constructor-promotion.md](rules/modern-constructor-promotion.md) - Constructor property promotion
-- [modern-enums.md](rules/modern-enums.md) - PHP 8.1+ enums with methods
-- [solid-srp.md](rules/solid-srp.md) - Single responsibility principle
+- [type-strict-mode.md](references/type-strict-mode.md) - Strict types declaration
+- [modern-constructor-promotion.md](references/modern-constructor-promotion.md) - Constructor property promotion
+- [modern-enums.md](references/modern-enums.md) - PHP 8.1+ enums with methods
+- [solid-srp.md](references/solid-srp.md) - Single responsibility principle
 
 ### Key Patterns (Quick Reference)
 
@@ -241,7 +241,7 @@ src/Controllers/ApiController.php:28 - [solid] Class has multiple responsibiliti
 Read individual rule files for detailed explanations:
 
 ```
-rules/modern-constructor-promotion.md
-rules/type-strict-mode.md
-rules/solid-srp.md
+references/modern-constructor-promotion.md
+references/type-strict-mode.md
+references/solid-srp.md
 ```
